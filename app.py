@@ -1,5 +1,6 @@
 """Dashboard Streamlit untuk Rental Alat Camping Jelajah Alam."""
 from datetime import datetime
+import re
 import sqlite3
 
 import streamlit as st
@@ -173,6 +174,20 @@ def persist_state():
         st.error(f"Perubahan belum tersimpan ke database lokal: {error}")
 
 
+def active_renters():
+    """Penyewa aktif: belum pernah transaksi atau masih memiliki sewa terbuka."""
+    open_renter_ids = {
+        rental.penyewa.id_penyewa
+        for rental in st.session_state.rentals
+        if not rental.dikembalikan
+    }
+    return {
+        renter_id: renter
+        for renter_id, renter in st.session_state.renters.items()
+        if not renter.riwayat or renter_id in open_renter_ids
+    }
+
+
 def show_flash_messages():
     if st.session_state.flash_success:
         st.success(st.session_state.flash_success)
@@ -287,7 +302,8 @@ def catalog_page():
 def renters_page():
     page_header("Data penyewa", "Daftar pelanggan dan status keanggotaan.")
     show_flash_messages()
-    renters = st.session_state.renters
+    all_renters = st.session_state.renters
+    renters = active_renters()
     rows = [{
         "ID": renter.id_penyewa,
         "Nama": renter.nama,
@@ -313,14 +329,16 @@ def renters_page():
                 clean_name = renter_name.strip()
                 if not normalized_id or not clean_name:
                     st.error("ID dan nama penyewa wajib diisi.")
-                elif normalized_id in renters:
+                elif not re.fullmatch(r"P(?:0[1-9]|[1-9][0-9]|100)", normalized_id):
+                    st.error("ID penyewa harus menggunakan format P01 sampai P100.")
+                elif normalized_id in all_renters:
                     st.error(f"ID {normalized_id} sudah terdaftar.")
                 else:
                     try:
                         renter = (PenyewaPendaki(normalized_id, clean_name, discount)
                                   if member else Penyewa(normalized_id, clean_name))
                         st.session_state.registry.daftarkan(renter)
-                        renters[normalized_id] = renter
+                        all_renters[normalized_id] = renter
                         persist_state()
                         st.session_state.flash_success = f"{clean_name} berhasil didaftarkan."
                         st.rerun()
@@ -336,7 +354,7 @@ def rental_page():
         st.code(st.session_state.last_receipt)
         st.session_state.last_receipt = None
 
-    renters = st.session_state.renters
+    renters = active_renters()
     catalog = st.session_state.catalog
     if not renters or not catalog:
         st.warning("Tambahkan penyewa dan alat terlebih dahulu.")

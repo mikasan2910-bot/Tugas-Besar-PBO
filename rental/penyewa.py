@@ -3,6 +3,7 @@
 Berisi Penyewa, PenyewaPendaki (turunan, member dengan diskon), dan
 DaftarPenyewa sebagai tempat pencarian penyewa terdaftar.
 """
+
 from .exceptions import DataTidakValidError, PenyewaTidakTerdaftarError
 
 
