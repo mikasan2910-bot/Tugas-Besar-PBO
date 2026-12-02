@@ -132,6 +132,19 @@ def initialize_state():
             (st.session_state.catalog, st.session_state.renters,
              st.session_state.registry, st.session_state.rentals,
              st.session_state.report) = restored
+            demo_renters = {
+                ("P01", "Raka Pratama"),
+                ("P02", "Dinda Lestari"),
+            }
+            for renter_id in list(st.session_state.renters):
+                renter = st.session_state.renters[renter_id]
+                if (renter.id_penyewa, renter.nama) in demo_renters:
+                    del st.session_state.renters[renter_id]
+
+            registry = DaftarPenyewa()
+            for renter in st.session_state.renters.values():
+                registry.daftarkan(renter)
+            st.session_state.registry = registry
         else:
             st.session_state.catalog = {
                 "A01": AlatShelter("A01", "Tenda Dome 4 Orang", 40000, 3, kapasitas_orang=4),
@@ -140,14 +153,8 @@ def initialize_state():
                 "A04": AlatCamping("A04", "Headlamp", 5000, 12),
             }
             registry = DaftarPenyewa()
-            renters = [
-                Penyewa("P01", "Raka Pratama"),
-                PenyewaPendaki("P02", "Dinda Lestari", diskon_persen=10),
-            ]
-            for renter in renters:
-                registry.daftarkan(renter)
             st.session_state.registry = registry
-            st.session_state.renters = {r.id_penyewa: r for r in renters}
+            st.session_state.renters = {}
             st.session_state.rentals = []
             st.session_state.report = Laporan("Jelajah Alam Rental")
     st.session_state.setdefault("draft", [])
