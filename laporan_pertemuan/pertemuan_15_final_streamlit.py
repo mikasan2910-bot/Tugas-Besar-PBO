@@ -488,7 +488,7 @@ from pathlib import Path
 # [digabung dalam satu file] from .alat import AlatCamping, AlatMasak, AlatShelter
 # [digabung dalam satu file] from .laporan import Laporan
 # [digabung dalam satu file] from .penyewa import DaftarPenyewa, Penyewa, PenyewaPendaki
-# [digabung dalam satu file] from .penyewaan import Penyewaan
+# [digabung dalam one file] from .penyewaan import Penyewaan
 
 
 DEFAULT_DB_PATH = Path(
@@ -684,6 +684,7 @@ __all__ = [
 ######################################################################
 """Dashboard Streamlit untuk Rental Alat Camping Jelajah Alam."""
 from datetime import datetime
+import re
 import sqlite3
 
 import streamlit as st
@@ -765,14 +766,8 @@ def initialize_state():
                 "A04": AlatCamping("A04", "Headlamp", 5000, 12),
             }
             registry = DaftarPenyewa()
-            renters = [
-                Penyewa("P01", "Raka Pratama"),
-                PenyewaPendaki("P02", "Dinda Lestari", diskon_persen=10),
-            ]
-            for renter in renters:
-                registry.daftarkan(renter)
             st.session_state.registry = registry
-            st.session_state.renters = {r.id_penyewa: r for r in renters}
+            st.session_state.renters = {}
             st.session_state.rentals = []
             st.session_state.report = Laporan("Jelajah Alam Rental")
     st.session_state.setdefault("draft", [])
@@ -789,6 +784,19 @@ def persist_state():
         )
     except (OSError, sqlite3.Error) as error:
         st.error(f"Perubahan belum tersimpan ke database lokal: {error}")
+
+
+def active_renters():
+    open_renter_ids = {
+        rental.penyewa.id_penyewa
+        for rental in st.session_state.rentals
+        if not rental.dikembalikan
+    }
+    return {
+        renter_id: renter
+        for renter_id, renter in st.session_state.renters.items()
+        if not renter.riwayat or renter_id in open_renter_ids
+    }
 
 
 def show_flash_messages():
@@ -905,7 +913,8 @@ def catalog_page():
 def renters_page():
     page_header("Data penyewa", "Daftar pelanggan dan status keanggotaan.")
     show_flash_messages()
-    renters = st.session_state.renters
+    all_renters = st.session_state.renters
+    renters = active_renters()
     rows = [{
         "ID": renter.id_penyewa,
         "Nama": renter.nama,
@@ -931,14 +940,16 @@ def renters_page():
                 clean_name = renter_name.strip()
                 if not normalized_id or not clean_name:
                     st.error("ID dan nama penyewa wajib diisi.")
-                elif normalized_id in renters:
+                elif normalized_id in all_renters:
                     st.error(f"ID {normalized_id} sudah terdaftar.")
+                elif not re.fullmatch(r"P(?:0[1-9]|[1-9][0-9]|100)", normalized_id):
+                    st.error("ID penyewa harus menggunakan format P01 sampai P100.")
                 else:
                     try:
                         renter = (PenyewaPendaki(normalized_id, clean_name, discount)
                                   if member else Penyewa(normalized_id, clean_name))
                         st.session_state.registry.daftarkan(renter)
-                        renters[normalized_id] = renter
+                        all_renters[normalized_id] = renter
                         persist_state()
                         st.session_state.flash_success = f"{clean_name} berhasil didaftarkan."
                         st.rerun()
@@ -954,7 +965,7 @@ def rental_page():
         st.code(st.session_state.last_receipt)
         st.session_state.last_receipt = None
 
-    renters = st.session_state.renters
+    renters = active_renters()
     catalog = st.session_state.catalog
     if not renters or not catalog:
         st.warning("Tambahkan penyewa dan alat terlebih dahulu.")

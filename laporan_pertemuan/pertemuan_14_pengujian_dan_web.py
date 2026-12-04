@@ -656,8 +656,8 @@ def load_state(db_path=DEFAULT_DB_PATH):
 # [digabung dalam satu file] from .exceptions import (
 # [digabung dalam satu file]     DataTidakValidError,
 # [digabung dalam satu file]     PenyewaTidakTerdaftarError,
-# [digabung dalam satu file]     RentalError,
-# [digabung dalam satu file]     StokHabisError,
+# [digabung dalam one file]     RentalError,
+# [digabung dalam one file]     StokHabisError,
 # [digabung dalam satu file] )
 # [digabung dalam satu file] from .laporan import Laporan, rupiah
 # [digabung dalam satu file] from .penyewa import DaftarPenyewa, Penyewa, PenyewaPendaki
@@ -1112,8 +1112,8 @@ import unittest
 # [digabung dalam satu file] from rental.alat import AlatCamping
 # [digabung dalam satu file] from rental.laporan import Laporan
 # [digabung dalam satu file] from rental.persistence import load_state, save_state
-# [digabung dalam satu file] from rental.penyewa import PenyewaPendaki
-# [digabung dalam satu file] from rental.penyewaan import Penyewaan
+# [digabung dalam one file] from rental.penyewa import PenyewaPendaki
+# [digabung dalam one file] from rental.penyewaan import Penyewaan
 
 
 class TestPersistence(unittest.TestCase):
@@ -1138,7 +1138,7 @@ class TestPersistence(unittest.TestCase):
             for rental in rentals:
                 report.catat(rental)
 
-            save_state({headlamp.kode: headlamp}, renters, rentals, db_path)
+            save_state(catalog, renters, rentals, db_path)
             restored = load_state(db_path)
 
             catalog, restored_renters, _, restored_rentals, restored_report = restored
@@ -1163,6 +1163,7 @@ if __name__ == "__main__":
 ######################################################################
 """Dashboard Streamlit untuk Rental Alat Camping Jelajah Alam."""
 from datetime import datetime
+import re
 import sqlite3
 
 import streamlit as st
@@ -1244,14 +1245,8 @@ def initialize_state():
                 "A04": AlatCamping("A04", "Headlamp", 5000, 12),
             }
             registry = DaftarPenyewa()
-            renters = [
-                Penyewa("P01", "Raka Pratama"),
-                PenyewaPendaki("P02", "Dinda Lestari", diskon_persen=10),
-            ]
-            for renter in renters:
-                registry.daftarkan(renter)
             st.session_state.registry = registry
-            st.session_state.renters = {r.id_penyewa: r for r in renters}
+            st.session_state.renters = {}
             st.session_state.rentals = []
             st.session_state.report = Laporan("Jelajah Alam Rental")
     st.session_state.setdefault("draft", [])
@@ -1384,7 +1379,8 @@ def catalog_page():
 def renters_page():
     page_header("Data penyewa", "Daftar pelanggan dan status keanggotaan.")
     show_flash_messages()
-    renters = st.session_state.renters
+    all_renters = st.session_state.renters
+    renters = active_renters()
     rows = [{
         "ID": renter.id_penyewa,
         "Nama": renter.nama,
@@ -1412,12 +1408,14 @@ def renters_page():
                     st.error("ID dan nama penyewa wajib diisi.")
                 elif normalized_id in renters:
                     st.error(f"ID {normalized_id} sudah terdaftar.")
+                elif not re.fullmatch(r"P(?:0[1-9]|[1-9][0-9]|100)", normalized_id):
+                    st.error("ID penyewa harus menggunakan format P01 sampai P100.")
                 else:
                     try:
                         renter = (PenyewaPendaki(normalized_id, clean_name, discount)
                                   if member else Penyewa(normalized_id, clean_name))
                         st.session_state.registry.daftarkan(renter)
-                        renters[normalized_id] = renter
+                        all_renters[normalized_id] = renter
                         persist_state()
                         st.session_state.flash_success = f"{clean_name} berhasil didaftarkan."
                         st.rerun()
@@ -1540,6 +1538,19 @@ def report_page():
         st.info("Laporan akan terisi setelah transaksi pertama diproses.")
     with st.expander("Tampilkan rekap teks"):
         st.code(report.cetak_rekap())
+
+
+def active_renters():
+    open_renter_ids = {
+        rental.penyewa.id_penyewa
+        for rental in st.session_state.rentals
+        if not rental.dikembalikan
+    }
+    return {
+        renter_id: renter
+        for renter_id, renter in st.session_state.renters.items()
+        if not renter.riwayat or renter_id in open_renter_ids
+    }
 
 
 def main():
