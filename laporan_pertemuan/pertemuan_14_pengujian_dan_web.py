@@ -488,7 +488,7 @@ from pathlib import Path
 # [digabung dalam satu file] from .alat import AlatCamping, AlatMasak, AlatShelter
 # [digabung dalam satu file] from .laporan import Laporan
 # [digabung dalam satu file] from .penyewa import DaftarPenyewa, Penyewa, PenyewaPendaki
-# [digabung dalam satu file] from .penyewaan import Penyewaan
+# [digabung dalam one file] from .penyewaan import Penyewaan
 
 
 DEFAULT_DB_PATH = Path(
@@ -892,8 +892,8 @@ import unittest
 
 # [digabung dalam satu file] from rental.alat import AlatCamping, AlatMasak, AlatShelter
 # [digabung dalam satu file] from rental.exceptions import DataTidakValidError, RentalError, StokHabisError
-# [digabung dalam satu file] from rental.penyewa import Penyewa, PenyewaPendaki
-# [digabung dalam satu file] from rental.penyewaan import Penyewaan
+# [digabung dalam one file] from rental.penyewa import Penyewa, PenyewaPendaki
+# [digabung dalam one file] from rental.penyewaan import Penyewaan
 
 
 class TestPenyewaan(unittest.TestCase):
@@ -1380,7 +1380,7 @@ def renters_page():
     page_header("Data penyewa", "Daftar pelanggan dan status keanggotaan.")
     show_flash_messages()
     all_renters = st.session_state.renters
-    renters = active_renters()
+    renters = st.session_state.renters
     rows = [{
         "ID": renter.id_penyewa,
         "Nama": renter.nama,

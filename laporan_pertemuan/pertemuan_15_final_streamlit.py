@@ -486,8 +486,6 @@ import sqlite3
 from pathlib import Path
 
 # [digabung dalam satu file] from .alat import AlatCamping, AlatMasak, AlatShelter
-# [digabung dalam satu file] from .laporan import Laporan
-# [digabung dalam satu file] from .penyewa import DaftarPenyewa, Penyewa, PenyewaPendaki
 # [digabung dalam one file] from .penyewaan import Penyewaan
 
 
@@ -690,16 +688,16 @@ import sqlite3
 import streamlit as st
 
 # [digabung dalam satu file] from rental import (
-# [digabung dalam satu file]     AlatCamping,
-# [digabung dalam satu file]     AlatMasak,
-# [digabung dalam satu file]     AlatShelter,
-# [digabung dalam satu file]     DaftarPenyewa,
-# [digabung dalam satu file]     Laporan,
-# [digabung dalam satu file]     Penyewa,
-# [digabung dalam satu file]     PenyewaPendaki,
-# [digabung dalam satu file]     Penyewaan,
-# [digabung dalam satu file]     RentalError,
-# [digabung dalam satu file]     rupiah,
+# [digabung dalam one file]     AlatCamping,
+# [digabung dalam one file]     AlatMasak,
+# [digabung dalam one file]     AlatShelter,
+# [digabung dalam one file]     DaftarPenyewa,
+# [digabung dalam one file]     Laporan,
+# [digabung dalam one file]     Penyewa,
+# [digabung dalam one file]     PenyewaPendaki,
+# [digabung dalam one file]     Penyewaan,
+# [digabung dalam one file]     RentalError,
+# [digabung dalam one file]     rupiah,
 # [digabung dalam satu file] )
 # [digabung dalam satu file] from rental.persistence import load_state, save_state
 
@@ -914,7 +912,7 @@ def renters_page():
     page_header("Data penyewa", "Daftar pelanggan dan status keanggotaan.")
     show_flash_messages()
     all_renters = st.session_state.renters
-    renters = active_renters()
+    renters = st.session_state.renters
     rows = [{
         "ID": renter.id_penyewa,
         "Nama": renter.nama,
@@ -965,7 +963,7 @@ def rental_page():
         st.code(st.session_state.last_receipt)
         st.session_state.last_receipt = None
 
-    renters = active_renters()
+    renters = st.session_state.renters
     catalog = st.session_state.catalog
     if not renters or not catalog:
         st.warning("Tambahkan penyewa dan alat terlebih dahulu.")
