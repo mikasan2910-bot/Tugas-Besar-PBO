@@ -367,17 +367,14 @@ def apply_theme_css(mode: str):
         [data-baseweb="tab-list"] {{
             background-color: transparent !important;
             gap: 8px;
+            border-bottom: none !important;
         }}
-        button[data-baseweb="tab"] {{
-            background-color: transparent !important;
+        [data-baseweb="tab-border"] {{
+            display: none !important;
         }}
-        button[data-baseweb="tab"] p {{
-            color: {pal['muted']} !important;
-            font-weight: 600 !important;
-        }}
-        button[data-baseweb="tab"][aria-selected="true"] p {{
-            color: {pal['eyebrow']} !important;
-            font-weight: 700 !important;
+        [data-baseweb="tab-highlight"] {{
+            background-color: {pal['eyebrow']} !important;
+            height: 2px !important;
         }}
 
         [data-testid="stExpander"] {{
@@ -1505,7 +1502,7 @@ def returns_page():
                     st.caption(
                         f"Status: **{status_lbl}** • "
                         f"Ambil: **{tgl_mulai_str}** • Jatuh Tempo: **{tgl_kembali_str}** ({trx.lama_hari} Hari) • "
-                        f"Biaya Sewa: **{rupiah(trx.total_bayar())}**"
+                        f"Biaya Sewa: **{rupiah(t.total_bayar())}**"
                     )
                     daftar_it = get_daftar_alat_transaksi(trx)
                     rincian = " • ".join(f"**{al.nama}** ({jml} unit)" for al, jml in daftar_it)
