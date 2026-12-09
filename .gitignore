@@ -3,3 +3,6 @@ __pycache__/
 *.db
 .venv/
 venv/
+.streamlit/secrets.toml
+data/akun_users.json
+data/metadata_operasional.json

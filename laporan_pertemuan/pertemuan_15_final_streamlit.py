@@ -1103,3 +1103,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Sinkron otomatis dengan app.py versi terbaru.
+import runpy
+from pathlib import Path
+
+_app_path = Path(__file__).resolve().parents[1] / "app.py"
+runpy.run_path(str(_app_path), run_name="__main__")
+raise SystemExit
