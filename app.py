@@ -1502,7 +1502,7 @@ def returns_page():
                     st.caption(
                         f"Status: **{status_lbl}** • "
                         f"Ambil: **{tgl_mulai_str}** • Jatuh Tempo: **{tgl_kembali_str}** ({trx.lama_hari} Hari) • "
-                        f"Biaya Sewa: **{rupiah(t.total_bayar())}**"
+                        f"Biaya Sewa: **{rupiah(trx.total_bayar())}**"
                     )
                     daftar_it = get_daftar_alat_transaksi(trx)
                     rincian = " • ".join(f"**{al.nama}** ({jml} unit)" for al, jml in daftar_it)
